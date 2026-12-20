@@ -112,4 +112,13 @@ describe("the Live call voice for all bots", () => {
     await show(LiveDefaultVoiceSetting, { live: { ...openAiLive, provider: "elevenlabs" } });
     expect(host.querySelector("[data-voice-default-live]")).toBeNull();
   });
+
+  it("shows locale codes next to voice names in the read-aloud default dropdown", async () => {
+    fx.api.mockImplementation(async (path: string) => path === "/api/tts/voices"
+      ? { voices: [{ id: "Thomas", label: "Thomas", locale: "fr_FR", description: "fr_FR — Bonjour" }] }
+      : {});
+    await show(ReadAloudDefaultVoiceSetting, { tts: { configured: true, ready: true, provider: "system", voice: "" } });
+    const options = [...host.querySelectorAll<HTMLOptionElement>("[data-voice-default-read-aloud] select option")].map((o) => o.textContent);
+    expect(options).toContain("Thomas (fr_FR)");
+  });
 });

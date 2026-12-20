@@ -7,7 +7,7 @@ import { useSpeech } from "@/lib/tts/useSpeech";
 import { t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
 import {
-  botsWithOwnLiveVoice, botsWithOwnReadAloudVoice, defaultVoiceName, liveDefaultVoice, livePicksVoice, nameList,
+  botsWithOwnLiveVoice, botsWithOwnReadAloudVoice, defaultVoiceName, liveDefaultVoice, livePicksVoice, nameList, voiceOptionLabel,
 } from "@/lib/voice-defaults";
 import type { LiveProvider, LiveSettings } from "../../shared/wire";
 import { useDesktopCapabilities } from "./DesktopCapabilities";
@@ -75,7 +75,7 @@ export function ReadAloudDefaultVoiceSetting() {
   const dispatch = useStoreDispatch();
   const { capabilities } = useDesktopCapabilities();
   const speech = useSpeech();
-  const [voices, setVoices] = useState<Array<{ id: string; label: string }>>([]);
+  const [voices, setVoices] = useState<Array<{ id: string; label: string; locale?: string }>>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const configured = tts?.configured === true;
@@ -86,7 +86,7 @@ export function ReadAloudDefaultVoiceSetting() {
     if (!configured) return setVoices([]);
     let alive = true;
     const query = (provider === "fish" || provider === "cartesia") && current ? `?${new URLSearchParams({ current })}` : "";
-    Promise.resolve(api<{ voices?: Array<{ id: string; label: string }> } | undefined>(`/api/tts/voices${query}`))
+    Promise.resolve(api<{ voices?: Array<{ id: string; label: string; locale?: string }> } | undefined>(`/api/tts/voices${query}`))
       .then((result) => { if (alive) setVoices(result?.voices ?? []); })
       .catch(() => { if (alive) setVoices([]); });
     return () => { alive = false; };
@@ -115,7 +115,7 @@ export function ReadAloudDefaultVoiceSetting() {
         <Select size="sm" aria-label={t("voice.defaults.readAloud")} value={current} disabled={saving} onChange={(event) => save(event.target.value)}>
           <option value="">{t("voice.defaults.none")}</option>
           {current && !voices.some((voice) => voice.id === current) && <option value={current}>{current}</option>}
-          {voices.map((voice) => <option key={voice.id} value={voice.id}>{voice.label}</option>)}
+          {voices.map((voice) => <option key={voice.id} value={voice.id}>{voiceOptionLabel(voice.label, voice.locale)}</option>)}
         </Select>
         <button type="button" aria-label={t("voice.defaults.hear", { name: defaultVoiceName(current, voices, service) })}
           title={t("voice.hear")} disabled={!current || preparing} aria-busy={preparing}

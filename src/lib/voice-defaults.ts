@@ -37,3 +37,10 @@ export function defaultVoiceName(id: string, voices: ReadonlyArray<VoiceChoice>,
 export function nameList(names: readonly string[], limit = 3): { shown: string; more: number } {
   return { shown: names.slice(0, limit).join(", "), more: Math.max(0, names.length - limit) };
 }
+
+/** Appends a voice's locale code inside dropdown options so system voices can be distinguished before clicking. */
+export function voiceOptionLabel(label: string, locale?: string): string {
+  const code = locale?.trim();
+  if (!code) return label;
+  return label.toLowerCase().includes(code.toLowerCase()) ? label : `${label} (${code})`;
+}

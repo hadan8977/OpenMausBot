@@ -24,6 +24,7 @@ import type { LocaleKey } from "@/locales";
 import { useAdvancedMode } from "@/lib/interface-mode";
 import { cn } from "@/lib/cn";
 import { voiceKeyDraftValue, type VoiceKeyDraft } from "@/lib/voice-key-draft";
+import { voiceOptionLabel } from "@/lib/voice-defaults";
 import { VoicePicker, type PickerVoice } from "./VoicePicker";
 import { Select } from "./Select";
 import { Switch } from "./SettingsPrimitives";
@@ -59,7 +60,7 @@ export function VoiceSettings({
   const [savingFishModel, setSavingFishModel] = useState(false);
   const [switching, setSwitching] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [voices, setVoices] = useState<Array<{ id: string; label: string; description?: string; previewUrl?: string }>>([]);
+  const [voices, setVoices] = useState<Array<{ id: string; label: string; locale?: string; description?: string; previewUrl?: string }>>([]);
   const [loadingVoices, setLoadingVoices] = useState(false);
   const [addingVoice, setAddingVoice] = useState<PickerVoice | null>(null);
   const addGeneration = useRef(0);
@@ -569,7 +570,10 @@ export function VoiceSettings({
                 )}
                 {voices.map((v) => (
                   <option key={v.id} value={v.id}>
-                    {provider !== "deepseek" ? v.label : v.id === "stella" ? t("voice.deepseek.stella") : v.id === "tide" ? t("voice.deepseek.tide") : v.label}
+                    {voiceOptionLabel(
+                      provider !== "deepseek" ? v.label : v.id === "stella" ? t("voice.deepseek.stella") : v.id === "tide" ? t("voice.deepseek.tide") : v.label,
+                      v.locale,
+                    )}
                   </option>
                 ))}
               </Select>

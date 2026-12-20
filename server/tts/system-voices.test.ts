@@ -4,7 +4,7 @@ import { promisify } from "node:util";
 
 import { describe, expect, it } from "vitest";
 
-import { listSystemVoices, synthesizeSystem, systemVoicesAvailable, type Runner } from "./system-voices.ts";
+import { listSystemVoices, parseVoiceList, synthesizeSystem, systemVoicesAvailable, type Runner } from "./system-voices.ts";
 
 describe("synthesizeSystem", () => {
   it("passes the text after `--`, so text that looks like an option is spoken, never parsed", async () => {
@@ -44,10 +44,10 @@ describe("Windows' own voices", () => {
       return { stdout: answers[calls.length - 1] };
     };
     expect(await listSystemVoices(run, "win32")).toEqual([
-      { id: "Microsoft Zira Desktop", label: "Microsoft Zira Desktop", description: "en-US — Female" },
-      { id: "Microsoft Maria Desktop", label: "Microsoft Maria Desktop", description: "pt-BR — Female" },
+      { id: "Microsoft Zira Desktop", label: "Microsoft Zira Desktop", locale: "en-US", description: "en-US — Female" },
+      { id: "Microsoft Maria Desktop", label: "Microsoft Maria Desktop", locale: "pt-BR", description: "pt-BR — Female" },
     ]);
-    expect(await listSystemVoices(run, "win32")).toEqual([{ id: "Microsoft David Desktop", label: "Microsoft David Desktop", description: "en-US — Male" }]);
+    expect(await listSystemVoices(run, "win32")).toEqual([{ id: "Microsoft David Desktop", label: "Microsoft David Desktop", locale: "en-US", description: "en-US — Male" }]);
     expect(await listSystemVoices(run, "win32")).toEqual([]);
     expect(await listSystemVoices(run, "win32")).toEqual([]);
     expect(calls[0].file).toMatch(/WindowsPowerShell\\v1\.0\\powershell\.exe$/);
@@ -93,4 +93,17 @@ describe.runIf(process.platform === "win32")("Windows' own voices in Windows Pow
     expect(new TextDecoder().decode(audio.bytes.slice(0, 4))).toBe("RIFF");
     expect((await synthesizeSystem("A voice that is gone reads in the default one.", "No Such Voice", loud)).bytes.length).toBeGreaterThan(44);
   }, 120_000);
+});
+
+describe("macOS's own voices", () => {
+  it("parses say -v ? output with each voice's locale code", () => {
+    const stdout = [
+      "Samantha            en_US    # Hello, my name is Samantha.",
+      "Thomas              fr_FR    # Bonjour, je m'appelle Thomas.",
+    ].join("\n");
+    expect(parseVoiceList(stdout)).toEqual([
+      { id: "Samantha", label: "Samantha", locale: "en_US", description: "en_US — Hello, my name is Samantha." },
+      { id: "Thomas", label: "Thomas", locale: "fr_FR", description: "fr_FR — Bonjour, je m'appelle Thomas." },
+    ]);
+  });
 });

@@ -12,6 +12,7 @@ import { useMenuMotion } from "./MenuMotion";
 export interface PickerVoice {
   id: string;
   label: string;
+  locale?: string;
   description?: string;
   /** An https sample the provider hosts, when it offers one. */
   previewUrl?: string;

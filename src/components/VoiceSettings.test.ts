@@ -341,3 +341,19 @@ it("lets a saved Chatterbox server address be cleared", async () => {
   await act(async () => { save.click(); });
   expect(fixture.api).toHaveBeenCalledWith("/api/config", { method: "PUT", body: JSON.stringify({ tts: { baseUrl: "", model: "" } }) });
 });
+
+it("shows each voice's locale code inside the system voice dropdown options", async () => {
+  fixture.config = { tts: { provider: "system", configured: true, voice: "" } };
+  fixture.api.mockResolvedValue({
+    voices: [
+      { id: "Samantha", label: "Samantha", locale: "en_US", description: "en_US — Hello, my name is Samantha." },
+      { id: "Thomas", label: "Thomas", locale: "fr_FR", description: "fr_FR — Bonjour, je m'appelle Thomas." },
+      { id: "Tingting", label: "Tingting (zh_CN)", locale: "zh_CN", description: "zh_CN — 你好" },
+    ],
+  });
+  await render(bot("pepper"), vi.fn());
+  const options = [...host.querySelectorAll<HTMLOptionElement>('select[data-voice-picker] option')].map((o) => o.textContent);
+  expect(options).toContain("Samantha (en_US)");
+  expect(options).toContain("Thomas (fr_FR)");
+  expect(options).toContain("Tingting (zh_CN)");
+});

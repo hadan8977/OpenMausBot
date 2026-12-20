@@ -75,16 +75,21 @@ export function localSystemVoiceActive(): boolean {
 export type LocalSystemVoice = {
   id: string;
   label: string;
+  locale?: string;
   description?: string;
 };
 
 export function listLocalSystemVoices(): LocalSystemVoice[] {
   if (!localSystemVoicesAvailable()) return [];
-  return window.speechSynthesis.getVoices().map((voice) => ({
-    id: voice.voiceURI,
-    label: voice.name,
-    description: voice.lang || undefined,
-  }));
+  return window.speechSynthesis.getVoices().map((voice) => {
+    const locale = voice.lang?.trim() || undefined;
+    return {
+      id: voice.voiceURI,
+      label: voice.name,
+      ...(locale ? { locale } : {}),
+      description: locale,
+    };
+  });
 }
 
 export function resolveLocalSystemVoice(voiceId: string): SpeechSynthesisVoice | null {
