@@ -112,7 +112,8 @@ export function useSuggestedReply(input: SuggestedReplyInput): SuggestedReply {
   useEffect(() => {
     if (!showing) return;
     const onPageKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Tab" || event.defaultPrevented || modified(event)) return;
+      if (event.key !== "Tab" || event.defaultPrevented || event.isComposing || modified(event)) return;
+      if (document.querySelector('dialog[open], [aria-modal="true"]')) return;
       const focused = document.activeElement;
       if (focused && focused !== document.body && focused !== document.documentElement) return;
       event.preventDefault();

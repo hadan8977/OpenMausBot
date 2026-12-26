@@ -175,6 +175,44 @@ describe("useSuggestedReply", () => {
     expect(latest.text).toBeNull();
   });
 
+  it("leaves Tab alone while a modal dialog is open or during IME composition", async () => {
+    render();
+    await finishTurn();
+    await answer();
+
+    const modal = document.body.appendChild(document.createElement("div"));
+    modal.setAttribute("role", "dialog");
+    modal.setAttribute("aria-modal", "true");
+    const overModal = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+    act(() => { document.body.dispatchEvent(overModal); });
+    expect(overModal.defaultPrevented).toBe(false);
+    expect(filled).toEqual([]);
+    expect(latest.text).toBe("Send it to Priya too");
+    modal.remove();
+
+    const nativeDialog = document.body.appendChild(document.createElement("dialog"));
+    nativeDialog.setAttribute("open", "");
+    const overNative = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+    act(() => { document.body.dispatchEvent(overNative); });
+    expect(overNative.defaultPrevented).toBe(false);
+    expect(filled).toEqual([]);
+    nativeDialog.remove();
+
+    const composing = new KeyboardEvent("keydown", { key: "Tab", isComposing: true, bubbles: true, cancelable: true });
+    act(() => { document.body.dispatchEvent(composing); });
+    expect(composing.defaultPrevented).toBe(false);
+    expect(filled).toEqual([]);
+
+    const nonModal = document.body.appendChild(document.createElement("aside"));
+    nonModal.setAttribute("role", "dialog");
+    const taken = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+    act(() => { document.body.dispatchEvent(taken); });
+    expect(taken.defaultPrevented).toBe(true);
+    expect(filled).toEqual(["Send it to Priya too"]);
+    expect(latest.text).toBeNull();
+    nonModal.remove();
+  });
+
   it("turns the suggestion down on Escape", async () => {
     render();
     await finishTurn();
