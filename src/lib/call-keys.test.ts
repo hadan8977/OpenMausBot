@@ -43,6 +43,32 @@ describe("a call's keys beside the chat", () => {
     expect(press("Escape", add("<span></span>"))).toBeNull();
     document.body.removeEventListener("keydown", used);
   });
+
+  it("stays out of the way when another modal dialog is open, even with focus on the page", () => {
+    add('<div role="dialog" aria-modal="true"><p>Settings</p></div>');
+    expect(press("Escape", document.body)).toBeNull();
+    expect(press(" ", document.body)).toBeNull();
+
+    document.body.innerHTML = "";
+    add("<dialog open><p>Confirm</p></dialog>");
+    expect(press("Escape", document.body)).toBeNull();
+    expect(press(" ", document.body)).toBeNull();
+
+    document.body.innerHTML = "";
+    const alert = add('<div role="alertdialog"><p>Are you sure?</p></div>');
+    expect(press("Escape", alert.querySelector("p")!)).toBeNull();
+    expect(press(" ", alert.querySelector("p")!)).toBeNull();
+  });
+
+  it("still stops reading on Space inside the meeting stage, unless another modal opens on top", () => {
+    const stage = add('<div role="dialog" aria-modal="true" data-meeting-stage="speaking" tabindex="-1"></div>');
+    expect(press(" ", stage)).toBe("stop-reading");
+    expect(press("Escape", stage)).toBeNull();
+
+    add('<div role="alertdialog" aria-modal="true"><p>Confirm</p></div>');
+    expect(press(" ", stage)).toBeNull();
+    expect(press("Escape", document.body)).toBeNull();
+  });
 });
 
 describe("the messages a call reads aloud", () => {

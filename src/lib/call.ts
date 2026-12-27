@@ -64,13 +64,15 @@ export function useCallThread(): string | null {
   return useSyncExternalStore(onCallChange, () => thread, () => thread);
 }
 
-const KEEPS_ESCAPE = "[role=menu], [role=listbox], [role=dialog], dialog";
+const KEEPS_ESCAPE = "[role=menu], [role=listbox], [role=dialog], [role=alertdialog], dialog";
+const OTHER_MODAL = 'dialog[open]:not([data-meeting-stage]), [aria-modal="true"]:not([data-meeting-stage])';
 const KEEPS_SPACE = "button, a[href], select, summary, [role=button], [role=menuitem], [role=menuitemradio], [role=option], [role=switch], [role=checkbox], [role=radio], [role=tab]";
 
 /** What a key does on a call shown beside the chat: Escape hangs up and Space stops the reading, unless the key belongs
- * to what has focus (a menu or dialog's Escape, a button's Space, a space typed into a message). */
+ * to what has focus (a menu or dialog's Escape, a button's Space, a space typed into a message) or another modal is open. */
 export function callKey(event: KeyboardEvent): "hang-up" | "stop-reading" | null {
   if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return null;
+  if (typeof document !== "undefined" && document.querySelector(OTHER_MODAL)) return null;
   const target = event.target instanceof HTMLElement ? event.target : null;
   if (event.key === "Escape") return target?.closest(KEEPS_ESCAPE) ? null : "hang-up";
   if (event.code !== "Space") return null;
