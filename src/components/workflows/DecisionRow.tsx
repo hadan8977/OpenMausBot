@@ -13,16 +13,19 @@ export function Decisions(){
   const [failed,setFailed]=useState(false);
   const [busy,setBusy]=useState(false);
   const seq=useRef(0);
+  const lifecycle=useRef(0);
   const refresh=useCallback(async(snooze?:Decision)=>{
-    const current=++seq.current;
+    let current=++seq.current;
     let error=false;
     if(snooze){
+      const instance=lifecycle.current;
       setBusy(true);
       const {id,version}=snooze;
       try{
         await workflowPost("/snooze-decision",{requestId:randomUuid(),input:{id,version,until:Date.now()+3600000}});
       }catch{error=true}
-      if(seq.current!==current)return;
+      if(lifecycle.current!==instance)return;
+      current=++seq.current;
     }
     try{
       const page=await api<{decisions:Decision[]}>("/api/workflows/decisions");
@@ -50,7 +53,7 @@ export function Decisions(){
     }
     const interval=setInterval(()=>void refresh(),60000);
     window.addEventListener("focus",clear);
-    return ()=>{seq.current++;clearTimeout(pending);clearInterval(interval);stop();window.removeEventListener("focus",clear)};
+    return ()=>{seq.current++;lifecycle.current++;clearTimeout(pending);clearInterval(interval);stop();window.removeEventListener("focus",clear)};
   },[refresh]);
   if(!items.length)return null;
   return <section className="min-w-0 px-2 py-2 text-[13px] text-ink-secondary [overflow-wrap:anywhere]" aria-busy={busy}>

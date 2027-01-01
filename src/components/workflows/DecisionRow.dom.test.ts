@@ -55,3 +55,42 @@ it("removes a resolved decision immediately when the editor reports success",asy
   await click(row.title);
   expect(node.textContent).toBe("");
 });
+
+it.each([false,true])("updates decisions after a snooze when a live refresh happened meanwhile (failure: %s)",async(fails)=>{
+  await mount([row]);
+  let finish!:()=>void;
+  const next={...row,id:"next",title:"Choose reviewer"};
+  api.mockImplementationOnce(()=>new Promise((resolve,reject)=>{finish=()=>fails?reject(new Error("conflict")):resolve({ok:true});}));
+  vi.useFakeTimers();
+  try{
+    await click("In an hour");
+    api.mockResolvedValueOnce({decisions:[row]});
+    await act(async()=>{live.frame({kind:"board.item"});await vi.advanceTimersByTimeAsync(450);});
+    expect(node.textContent).toContain(row.title);
+    api.mockResolvedValueOnce({decisions:fails?[row]:[next]});
+    await act(async()=>{finish();});
+    if(fails){
+      expect(node.querySelector('[role="alert"]')?.textContent).toBe("The list changed. Check again before continuing.");
+      expect(node.textContent).toContain(row.title);
+    }else{
+      expect(node.textContent).not.toContain(row.title);
+      expect(node.textContent).toContain(next.title);
+    }
+    expect(node.querySelector("section")?.getAttribute("aria-busy")).toBe("false");
+  }finally{vi.useRealTimers();}
+});
+
+it("does not restore decisions from before a permission change when a snooze finishes",async()=>{
+  await mount([row]);
+  let finish!:()=>void;
+  api.mockImplementationOnce(()=>new Promise(resolve=>{finish=()=>resolve({ok:true});}));
+  await click("In an hour");
+  let stale!:()=>void;
+  api.mockImplementationOnce(()=>new Promise(resolve=>{stale=()=>resolve({decisions:[row]});}));
+  await act(async()=>live.frame({kind:"team.people"}));
+  expect(node.textContent).toBe("");
+  api.mockRejectedValueOnce({status:403});
+  await act(async()=>{finish();});
+  await act(async()=>{stale();});
+  expect(node.textContent).toBe("");
+});
